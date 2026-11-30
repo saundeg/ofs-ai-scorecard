@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OfS AI scorecard</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&display=swap">
+<style>
+/* VOICE work: a quality-review board shown to senior colleagues on a projector
+   IDEA a review panel's evidence board: each expectation a card with its verdict, actions as the remedies pinned beside them
+   PICTURE view 1 the 13 cards in the OfS's four groups with a live detail panel; view 2 a two-column map with lines from each gap to the action that closes it
+   COLOUR ground #F7F6F2, ink #14213D; ratings teal meets, blue largely, amber partly (same as the slide deck)
+   TYPE Space Grotesk headings + Inter text, large for projection (base 20 to 24px)
+   LAYOUT laptop: cards left, detail panel right; map in three columns; phone: everything stacks, lines become numbered chips */
+:root{color-scheme:light dark;--bg:light-dark(#F7F6F2,#101828);--card:light-dark(#FFFFFF,#18233A);--ink:light-dark(#14213D,#EEF1F6);--soft:light-dark(#4A5568,#B7C1D3);--line:light-dark(#DCDFE5,#2C3A57);--meets:light-dark(#1F6F63,#4FB8A6);--largely:light-dark(#2B5F9E,#7FB0EA);--partly:light-dark(#A85A0C,#F0A55A);--band:light-dark(#14213D,#0A1120);--onband:#F7F6F2}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{font-size:clamp(18px,0.9vw + 6px,24px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:1rem/1.45 'Inter',Arial,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:'Space Grotesk',Arial,sans-serif;line-height:1.1;letter-spacing:-.01em;margin:0}
+.top{background:var(--band);color:var(--onband);padding:clamp(20px,2.5vw,40px) max(4vw,16px) 0}
+.top h1{font-size:clamp(1.6rem,2.6vw,2.4rem);text-wrap:balance;max-width:28ch}
+.top p.sub{margin:.4rem 0 1.1rem;color:#C9D3E3;font-size:1rem}
+nav{display:flex;gap:6px;flex-wrap:wrap}
+nav a{color:#C9D3E3;text-decoration:none;font-weight:600;padding:.6rem 1.1rem;border-radius:10px 10px 0 0;font-size:1.05rem;min-height:44px;display:inline-flex;align-items:center}
+nav a[aria-current=page]{background:var(--bg);color:var(--ink)}
+nav a:focus-visible,button:focus-visible{outline:3px solid #8FB4E3;outline-offset:2px}
+main{padding:clamp(18px,2.2vw,36px) max(4vw,16px) 48px;max-width:1800px;margin:0 auto}
+.view[hidden]{display:none}
+.totals{display:flex;flex-wrap:wrap;gap:.6rem 2rem;align-items:center;margin-bottom:1.2rem}
+.tot{font-weight:600;color:var(--soft);font-size:1.05rem}
+.tot b{font-family:'Space Grotesk',Arial,sans-serif;font-size:2rem;margin-right:.35rem;vertical-align:-.15em}
+.strip{display:flex;gap:4px;flex:1 1 320px;height:18px}
+.strip i{flex:1;border-radius:3px}
+.c-meets{color:var(--meets)}.c-largely{color:var(--largely)}.c-partly{color:var(--partly)}.c-none{color:var(--soft)}
+.bg-meets{background:var(--meets)}.bg-largely{background:var(--largely)}.bg-partly{background:var(--partly)}
+.board{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:clamp(18px,2vw,32px);align-items:start}
+.groups{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1.2rem}
+.group h2{font-size:1.15rem;color:var(--ink);font-weight:700;text-transform:uppercase;letter-spacing:.06em;margin:0 0 .6rem;padding-bottom:.35rem;border-bottom:3px solid var(--ink)}
+.group ul{list-style:none;margin:0;padding:0;display:grid;gap:.5rem}
+.tile{width:100%;display:grid;grid-template-columns:2.2rem minmax(0,1fr) auto;gap:.7rem;align-items:center;text-align:left;font:inherit;color:inherit;background:var(--card);border:2px solid var(--line);border-radius:10px;padding:.75rem .9rem;cursor:pointer;min-height:44px}
+.tile:hover{border-color:var(--soft)}
+.tile[aria-pressed=true]{border-color:var(--ink);box-shadow:0 0 0 2px var(--ink) inset}
+.tile .n{font-family:'Space Grotesk',Arial,sans-serif;font-weight:700;font-size:1.25rem;color:var(--soft)}
+.tile .l{font-size:1.05rem;font-weight:600;line-height:1.25}
+.pill{font-size:.9rem;font-weight:600;padding:.2rem .65rem;border-radius:6px;color:#FBFBF8;white-space:nowrap}
+:root[data-theme=dark] .pill,:root:not([data-theme=light]) .pill{color:light-dark(#FBFBF8,#0A1120)}
+.panel{background:var(--card);border:2px solid var(--line);border-radius:14px;padding:clamp(18px,1.8vw,30px);position:sticky;top:16px}
+.panel .kicker{font-weight:600;color:var(--soft);font-size:.95rem;margin:0 0 .3rem}
+.panel h3{font-size:1.45rem;margin:0 0 .8rem;text-wrap:balance}
+.panel h4{font-size:.95rem;margin:1.1rem 0 .3rem;color:var(--soft);font-weight:600}
+.panel p{margin:0;font-size:1.02rem}
+.verdict{display:flex;align-items:center;gap:.7rem;flex-wrap:wrap}
+.chips{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:.4rem}
+.chip{font:inherit;font-size:.95rem;font-weight:600;background:transparent;color:var(--ink);border:2px solid var(--line);border-radius:999px;padding:.35rem .9rem;cursor:pointer;min-height:44px}
+.chip:hover{border-color:var(--ink)}
+.note{color:var(--soft);font-size:.9rem;margin-top:1.4rem}
+.map{position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(90px,.55fr) minmax(0,1fr);align-items:start}
+.map h2{font-size:1.2rem;margin:0 0 .7rem}
+.map ol{list-style:none;margin:0;padding:0;display:grid;gap:.45rem}
+.row{width:100%;font:inherit;color:inherit;text-align:left;background:var(--card);border:2px solid var(--line);border-radius:10px;padding:.6rem .8rem;cursor:pointer;display:grid;grid-template-columns:2rem minmax(0,1fr) auto;gap:.6rem;align-items:center;transition:opacity .2s}
+.row .n{font-family:'Space Grotesk',Arial,sans-serif;font-weight:700;color:var(--soft);font-size:1.1rem}
+.row .l{font-weight:600;font-size:1rem;line-height:1.25}
+.row .w{font-size:.9rem;color:var(--soft);white-space:nowrap}
+.row.e{border-left-width:8px}
+.row.e.r-meets{border-left-color:var(--meets)}.row.e.r-largely{border-left-color:var(--largely)}.row.e.r-partly{border-left-color:var(--partly)}
+.row.a.urgent{border-left:8px solid var(--partly)}
+.map.focus .row{opacity:.32}.map.focus .row.on{opacity:1;border-color:var(--ink)}
+.lines{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.lines path{fill:none;stroke:var(--soft);stroke-width:2;opacity:.35;transition:opacity .2s,stroke-width .2s}
+.lines path.on{stroke:var(--ink);stroke-width:4;opacity:1}
+.map.focus .lines path:not(.on){opacity:.08}
+.links{display:none;font-size:.85rem;color:var(--soft)}
+.maptop{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:.8rem;margin-bottom:1rem}
+.maptop p{margin:0;font-size:1.05rem;max-width:60ch}
+.reset{font:inherit;font-weight:600;background:var(--ink);color:var(--bg);border:0;border-radius:10px;padding:.6rem 1.1rem;cursor:pointer;min-height:44px}
+.readout{margin-top:1.2rem;background:var(--card);border:2px solid var(--line);border-radius:12px;padding:1rem 1.2rem;font-size:1.05rem;min-height:3.4rem}
+@media(max-width:1100px){.board{grid-template-columns:minmax(0,1fr)}.panel{position:static}}
+@media(max-width:760px){.groups{grid-template-columns:minmax(0,1fr)}.map{grid-template-columns:minmax(0,1fr);gap:1.4rem}.lines,.gap{display:none}.links{display:block;grid-column:2/4}}
+@media(prefers-reduced-motion:reduce){.row,.lines path{transition:none}}
+</style>
+</head>
+<body>
+<header class="top">
+<h1>OfS expectations on AI: where Westminster stands</h1>
+<p class="sub">Preliminary assessment for discussion. Ratings are not yet tested with Schools or professional services.</p>
+<nav aria-label="Views"><a href="#scorecard" id="t-scorecard">Scorecard</a><a href="#map" id="t-map">Gaps to actions</a></nav>
+</header>
+<main>
+<section class="view" id="v-scorecard" aria-labelledby="t-scorecard">
+<div class="totals" id="totals"></div>
+<div class="board">
+<div class="groups" id="groups"></div>
+<aside class="panel" id="panel" aria-live="polite"></aside>
+</div>
+<p class="note">Rating key. Meets: committed to and happening in practice. Largely meets: one element missing. Partly meets: part covered, or committed to but not in place (often because it is voluntary). Sources: OfS and Advance HE, Making AI work for students (11 November 2026), paragraphs 132 to 135; University Guiding Principles and AI Policy (September 2026); Student Guidance 2026-27.</p>
+</section>
+<section class="view" id="v-map" aria-labelledby="t-map" hidden>
+<div class="maptop"><p>Select an expectation to see which actions would close it, or an action to see which gaps it covers.</p><button class="reset" id="reset" type="button">Show all links</button></div>
+<div class="map" id="map">
+<div><h2>13 expectations</h2><ol id="elist"></ol></div>
+<div class="gap" aria-hidden="true"></div>
+<div><h2>11 suggested actions</h2><ol id="alist"></ol></div>
+<svg class="lines" id="lines" aria-hidden="true"></svg>
+</div>
+<div class="readout" id="readout" aria-live="polite"></div>
+</section>
+</main>
+<script>
+{
+const GROUPS=["Study and teaching","Assessment","AI literacy and skills","Strategy and operations"];
+const RL={meets:"Meets",largely:"Largely meets",partly:"Partly meets"};
+const E=[
+{n:1,g:0,s:"AI across courses",f:"Consider whether and how integrating AI across courses can support teaching and learning (132a)",r:"partly",d:"Course teams must judge whether permitted AI use still requires students to show the intended capabilities (AI Policy 3.9, 5.2; Principle 1).",y:"Course leader workshops and the benchmarking tool give a practical way to do this, but they are voluntary, so we cannot yet say how AI is used across all courses.",a:[2]},
+{n:2,g:0,s:"Quality of AI-supported teaching",f:"Assure the quality of AI-supported teaching materials, and make sure AI-supported feedback helps students improve (132b)",r:"partly",d:"Colleagues must review AI-supported material and take responsibility for it; AI must not mark student work (Principle 3; AI Policy 5.4).",y:"The rules are clear, but nothing checks they are followed. Moderation, module review and external examining do not ask about AI.",a:[6]},
+{n:3,g:0,s:"Telling students how staff use AI",f:"Tell students how staff use AI in teaching and feedback (132c)",r:"meets",d:"Colleagues must be open with students when they use AI for materials, feedback or summaries (Principle 2; AI Policy 3.2, 5.1).",y:"Openness is a requirement, and the public data protection statement explains how AI may be used in feedback. Together these cover the expectation.",a:[]},
+{n:4,g:1,s:"Secure or valid assessment",f:"Use secure assessment that prevents AI use, or design non-secure assessment so it remains a valid measure (133a)",r:"partly",d:"Course teams decide whether each assessment still tests the intended capabilities; AI is prohibited in exams and in-class tests where stated (AI Policy 5.2; Student Guidance 6.3).",y:"The most important gap. Nothing requires secure assessment where needed or checks that open assessment stays valid, and there is no picture across Schools. The OfS quality system is likely to ask for this evidence.",a:[1,2]},
+{n:5,g:1,s:"Clear rules on AI use",f:"Make clear what AI use is permitted, including whether there are alternatives for students who don't wish to use AI (133b)",r:"partly",d:"Every assessment brief states whether AI is permitted, restricted or prohibited, and why (AI Policy 5.5); the Student Guidance gives examples and a declaration template.",y:"Students are told what is permitted, but not whether non-users have an alternative, and the Policy and Guidance differ on what to declare. Rules set by instruction alone cannot be verified (OfS paragraph 68).",a:[1,10]},
+{n:6,g:1,s:"Fair misconduct processes",f:"Make misconduct processes fair and reliable, without relying too heavily on AI detection tools (133c)",r:"largely",d:"Suspicion must rest on clear, verifiable evidence; AI must not decide misconduct (AI Policy 3.1, 3.8).",y:"No detector is used and authorship is checked by viva. The Student Guidance still says staff can recognise AI writing by style, and cites a detection tool as an example.",a:[3,10]},
+{n:7,g:2,s:"Student AI literacy",f:"Provide structured programmes to develop students' AI literacy, allowing for different starting points (134a)",r:"partly",d:"AI training is required for all students on joining (AI Policy 10).",y:"A structured Digital Academy course exists, but it is voluntary, so practice falls short of the policy. Nothing yet builds AI skills within each discipline.",a:[4]},
+{n:8,g:2,s:"Information for applicants",f:"Tell prospective students what AI use to expect on each course (134b)",r:"partly",d:"No document mentions applicants.",y:"A public page sets out the University's general stance, but the OfS asks what to expect on a particular course. Course-level statements are not in place.",a:[8]},
+{n:9,g:2,s:"Equal access to tools",f:"Stop unequal access to AI tools and training widening gaps between students (134c)",r:"largely",d:"The University provides a baseline set of tools, kept under review, and assessment must not assume equal access (Principle 4; AI Policy 3.1).",y:"Clear commitment, and AI built into tools all students have (such as Grammarly, Blackboard and Adobe), though none is as ‘front-line’ as, for example, Google’s education offering. Missing: guidance on AI in assistive technology given as reasonable adjustments.",a:[7]},
+{n:10,g:2,s:"Staff AI skills",f:"Make sure staff have the knowledge and skills to respond to AI, addressing gaps through training (134d)",r:"partly",d:"AI training is required for all staff (AI Policy 10); structured training and CPD (Principle 5).",y:"A wide CPD offer exists, but none of it is compulsory, so we cannot show gaps are being closed.",a:[5]},
+{n:11,g:3,s:"Finding weaknesses",f:"Have mechanisms to find weaknesses in capabilities, systems and processes (135a)",r:"partly",d:"Risk assessment and DPIAs for new AI tools; ethics approval and audit (AI Policy 4, 6, 8, 11); School AI contacts promised (Principle 5).",y:"Strong controls on individual tools, but no regular look across the University at skills and systems, and the School contacts are not yet named.",a:[9,2]},
+{n:12,g:3,s:"Exploring efficiencies",f:"Explore opportunities for efficiencies systematically, while encouraging individual innovation (135b)",r:"largely",d:"The principles apply to operational uses; new uses are risk-assessed and recorded (Principle 1; AI Policy 6 to 8).",y:"Significant, regularly evaluated implementations in professional services and student support. Internally the work is still seen as pilots without a visible strategy.",a:[11]},
+{n:13,g:3,s:"Strategic approach",f:"Take a strategic approach to AI, through a dedicated strategy or within existing strategies (135c)",r:"largely",d:"The AI Policy is approved by UEB and reviewed each year alongside the principles.",y:"Building AI into the digital transformation roadmap is a route the OfS accepts, and UEB discusses AI four times a year. The roadmap itself is not yet in place.",a:[9,11]}
+];
+const A=[
+{n:1,s:"Two-lane assessment model",w:"Sep 2027",u:1,t:"Each assessment secure or open (teach both, test both); consider retiring “restricted”."},
+{n:2,s:"Stress-test every course",w:"Jun 2027",u:1,t:"Compulsory course leader workshop and benchmarking tool. The results show which assessments AI could complete, and so which need to be secure (AI-free) and which can stay open to AI use; they also give evidence for the OfS."},
+{n:3,s:"Viva in misconduct procedure",w:"May 2027",u:1,t:"Write the viva approach in; remove the Guidance claims about recognising AI writing."},
+{n:4,s:"Compulsory student AI course",w:"Sep 2027",t:"Digital Academy course for new students, then discipline skills at Levels 5 and 6."},
+{n:5,s:"Compulsory staff core module",w:"Sep 2027",t:"A short core module for all teaching staff, then support by confidence."},
+{n:6,s:"AI check in quality processes",w:"Mar 2027",t:"An AI question in moderation, module review and external examining."},
+{n:7,s:"Equal access to AI tools",w:"Jun 2027",t:"Disability Support guidance on AI in reasonable adjustments. Consider accepting the subscription-free Google for Education offering, to give everyone access to a perceived ‘front-line’ tool."},
+{n:8,s:"AI statements for applicants",w:"Jun 2027",t:"Course-level statements of expected AI use on course pages."},
+{n:9,s:"Governance and School contacts",w:"Jan 2027",t:"AI in the digital roadmap; name School AI contacts; consider an annual report to CoG."},
+{n:10,s:"Align policy documents",w:"May 2027",t:"Align Principles, Policy and Guidance on declaration; add alternatives for non-users."},
+{n:11,s:"Short AI strategy",w:"Jan 2027",t:"Publish a short strategy covering teaching and operational AI use."}
+];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const $=id=>document.getElementById(id);
+let sel=4,focus=null;
+const count=r=>E.filter(e=>e.r===r).length;
+$("totals").innerHTML=[["meets","Meets"],["largely","Largely meets"],["partly","Partly meets"]].map(([r,l])=>`<span class="tot"><b class="c-${r}">${count(r)}</b>${l}</span>`).join("")+`<span class="tot"><b class="c-none">0</b>Not yet met</span><span class="strip" aria-hidden="true">${E.map(e=>`<i class="bg-${e.r}"></i>`).join("")}</span>`;
+function drawBoard(){
+$("groups").innerHTML=GROUPS.map((g,i)=>`<div class="group"><h2>${esc(g)}</h2><ul>${E.filter(e=>e.g===i).map(e=>`<li><button type="button" class="tile" data-n="${e.n}" aria-pressed="${e.n===sel}"><span class="n">${e.n}</span><span class="l">${esc(e.s)}</span><span class="pill bg-${e.r}">${RL[e.r].split(" ")[0]}</span></button></li>`).join("")}</ul></div>`).join("");
+const e=E.find(x=>x.n===sel);
+const acts=e.a.map(n=>A.find(a=>a.n===n));
+$("panel").innerHTML=`<p class="kicker">Expectation ${e.n} · ${esc(GROUPS[e.g])}</p><h3>${esc(e.f)}</h3><div class="verdict"><span class="pill bg-${e.r}">${RL[e.r]}</span></div><h4>What our documents say</h4><p>${esc(e.d)}</p><h4>Why this rating</h4><p>${esc(e.y)}</p><h4>Actions that would address it</h4>${acts.length?`<div class="chips">${acts.map(a=>`<button type="button" class="chip" data-go="${a.n}">${a.n}. ${esc(a.s)}</button>`).join("")}</div>`:`<p>None needed.</p>`}`;
+}
+document.addEventListener("click",ev=>{
+const t=ev.target.closest(".tile");if(t){sel=+t.dataset.n;drawBoard();return}
+const c=ev.target.closest(".chip");if(c){focus={k:"a",n:+c.dataset.go};location.hash="map";return}
+const r=ev.target.closest(".row");if(r){const k=r.dataset.k,n=+r.dataset.n;focus=(focus&&focus.k===k&&focus.n===n)?null:{k,n};drawMap();return}
+});
+$("reset").addEventListener("click",()=>{focus=null;drawMap()});
+function drawLists(){
+$("elist").innerHTML=E.map(e=>`<li><button type="button" class="row e r-${e.r}" data-k="e" data-n="${e.n}" id="e${e.n}"><span class="n">${e.n}</span><span class="l">${esc(e.s)}</span><span class="w">${RL[e.r].split(" ")[0]}</span><span class="links">${e.a.length?"Actions "+e.a.join(", "):"No action needed"}</span></button></li>`).join("");
+$("alist").innerHTML=A.map(a=>`<li><button type="button" class="row a${a.u?" urgent":""}" data-k="a" data-n="${a.n}" id="a${a.n}"><span class="n">${a.n}</span><span class="l">${esc(a.s)}</span><span class="w">${a.w}</span></button></li>`).join("");
+}
+const links=E.flatMap(e=>e.a.map(n=>({e:e.n,a:n})));
+function drawMap(){
+const map=$("map"),svg=$("lines");
+const on=l=>focus&&((focus.k==="e"&&l.e===focus.n)||(focus.k==="a"&&l.a===focus.n));
+map.classList.toggle("focus",!!focus);
+document.querySelectorAll(".row").forEach(r=>{const k=r.dataset.k,n=+r.dataset.n;const hit=focus&&((focus.k===k&&focus.n===n)||links.some(l=>on(l)&&(k==="e"?l.e===n:l.a===n)));r.classList.toggle("on",!!hit);r.setAttribute("aria-pressed",focus&&focus.k===k&&focus.n===n?"true":"false")});
+const box=map.getBoundingClientRect();
+svg.setAttribute("viewBox",`0 0 ${box.width} ${box.height}`);
+svg.innerHTML=links.map(l=>{const p=$("e"+l.e).getBoundingClientRect(),q=$("a"+l.a).getBoundingClientRect();const x1=p.right-box.left,y1=p.top+p.height/2-box.top,x2=q.left-box.left,y2=q.top+q.height/2-box.top,m=(x1+x2)/2;return `<path class="${on(l)?"on":""}" d="M${x1} ${y1}C${m} ${y1} ${m} ${y2} ${x2} ${y2}"/>`}).join("");
+const ro=$("readout");
+if(!focus){const cnt=A.map(a=>({a,k:links.filter(l=>l.a===a.n).length})).sort((x,y)=>y.k-x.k);const top=cnt[0],two=cnt.filter(c=>c.k===2).map(c=>c.a.n);ro.textContent=`Action ${top.a.n}, ${top.a.s}, addresses ${top.k} expectations (${links.filter(l=>l.a===top.a.n).map(l=>l.e).join(", ")}), more than any other, including the most important gap, secure or valid assessment (4). Actions ${two.slice(0,-1).join(", ")} and ${two.at(-1)} each address two.`;return}
+if(focus.k==="e"){const e=E.find(x=>x.n===focus.n);ro.textContent=`Expectation ${e.n}, ${e.s} (${RL[e.r]}): `+(e.a.length?"addressed by action "+e.a.map(n=>`${n}, ${A.find(a=>a.n===n).s}`).join("; and action ")+".":"already met, no action needed.")}
+else{const a=A.find(x=>x.n===focus.n);const es=links.filter(l=>l.a===a.n).map(l=>E.find(e=>e.n===l.e));ro.textContent=`Action ${a.n}, ${a.s} (${a.w}): ${a.t} Addresses expectation${es.length>1?"s":""} ${es.map(e=>`${e.n}, ${e.s}`).join("; and ")}.`}
+}
+const mapObs=new ResizeObserver(()=>{if(!$("v-map").hidden)drawMap()});
+mapObs.observe($("map"));
+function route(){const v=location.hash==="#map"?"map":"scorecard";$("v-scorecard").hidden=v!=="scorecard";$("v-map").hidden=v!=="map";$("t-scorecard").toggleAttribute("aria-current",v==="scorecard");$("t-map").toggleAttribute("aria-current",v==="map");if(v==="scorecard")$("t-scorecard").setAttribute("aria-current","page");else $("t-map").setAttribute("aria-current","page");if(v==="map")requestAnimationFrame(drawMap)}
+window.addEventListener("hashchange",route);
+drawBoard();drawLists();route();
+document.fonts&&document.fonts.ready.then(()=>{if(!$("v-map").hidden)drawMap()});
+}
+</script>
+</body>
+</html>
